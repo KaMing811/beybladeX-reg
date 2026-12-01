@@ -570,7 +570,31 @@ document.getElementById("confirmAllDraw").onclick = async () => {
         const { registrations } = await api("/api/admin/registrations?event_id=" + eventFilter.value);
         const regMap = {}; (registrations || []).forEach(r => { regMap[r.id] = r; });
         const listHtml = resultIds.map(id => { const r = regMap[id]; return r ? `<li><strong>${r.display_name}</strong>　${r.whatsapp}</li>` : `<li>未知</li>`; }).join("");
-        box.innerHTML = `<h4 style="margin:0 0 0.5rem">最近一次抽選</h4><p class="lede" style="margin:0 0 0.4rem">${(latest.created_at || "").slice(0, 16)} · 抽 ${latest.count_needed} 個 · status: ${statuses}</p><ul style="margin:0; padding-left:1.2rem; line-height:1.6;">${listHtml}</ul><div style="margin-top:0.8rem"><p class="lede">剔選資格不符嘅人，然後補位：</p><div id="disqualifyList" style="margin:0.4rem 0"></div><button class="btn small" id="doReplace" type="button">移除並補位</button></div>`;
+        box.innerHTML = `
+  <h4 style="margin:0 0 0.5rem">最近一次抽選</h4>
+  <p class="lede" style="margin:0 0 0.4rem">${(latest.created_at || "").slice(0, 16)} · 抽 ${latest.count_needed} 個 · status: ${statuses}</p>
+  <ul style="margin:0; padding-left:1.2rem; line-height:1.6;">${listHtml}</ul>
+  <div style="margin-top:0.8rem">
+    <button class="btn ok" id="confirmHistoryDraw" type="button">將呢班人轉做已確認</button>
+  </div>
+  <div style="margin-top:0.8rem">
+    <p class="lede">剔選資格不符嘅人，然後補位：</p>
+    <div id="disqualifyList" style="margin:0.4rem 0"></div>
+    <button class="btn small" id="doReplace" type="button">移除並補位</button>
+  </div>
+`;
+
+document.getElementById("confirmHistoryDraw").onclick = async () => {
+  if (!confirm(`確定將呢 ${resultIds.length} 人轉做「已確認」？`)) return;
+  try {
+    await api("/api/admin/registrations/bulk-confirm", { method: "POST", body: { ids: resultIds } });
+    alert("已全部轉做已確認");
+    loadRegs();
+    loadDrawHistory();
+  } catch (err) {
+    alert(err.message || "更新失敗");
+  }
+};
         const listBox = document.getElementById("disqualifyList");
         listBox.innerHTML = resultIds.map(id => { const r = regMap[id]; const name = r ? `${r.display_name}　${r.whatsapp}` : `ID ${id}`; return `<label style="display:flex; align-items:center; gap:0.6rem; margin:0.35rem 0; cursor:pointer;"><input type="checkbox" class="dq-chk" value="${id}" style="width:18px; height:18px; flex-shrink:0;"><span>${name}</span></label>`; }).join("");
         document.getElementById("doReplace").onclick = async () => {
