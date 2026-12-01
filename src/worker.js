@@ -169,6 +169,22 @@ async function handleApi(request, env) {
       ).all();
       return json({ ok: true, admins: rows.results || [] });
     }
+    if (path === "/api/admin/registrations/bulk-confirm" && method === "POST") {
+  const denied = await requireAdmin(ctx);
+  if (denied) return denied;
+  const body = await readJson(request);
+  if (!body) return error("無效資料");
+  const ids = Array.isArray(body.ids) ? body.ids.map(Number).filter(Boolean) : [];
+  if (!ids.length) return error("冇要確認嘅人");
+
+  const now = nowIso();
+  const placeholders = ids.map(() => "?").join(",");
+  await env.DB.prepare(
+    `UPDATE registrations SET status = 'confirmed', confirmed_at = COALESCE(confirmed_at, ?), updated_at = ? WHERE id IN (${placeholders}) AND status != 'confirmed'`
+  ).bind(now, now, ...ids).run();
+
+  return json({ ok: true, updated: ids.length });
+}
 
     if (path === "/api/admin/admins" && method === "POST") {
       const denied = await requireSuperadmin(ctx);
