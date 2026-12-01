@@ -408,7 +408,13 @@ if (adminPoster && (method === "POST" || method === "DELETE")) {
       const rows = binds.length ? await stmt.bind(...binds).all() : await stmt.all();
       return json({
         ok: true,
-        registrations: (rows.results || []).map((r) => ({ ...r, wa_message: buildWhatsappMessage(r, r) })),
+        registrations: (rows.results || []).map((r) => ({
+  ...r,
+  wa_message: buildWhatsappMessage(
+    { title: r.event_title, currency: r.currency, entry_fee: r.entry_fee, payme_id: r.payme_id, payme_link: r.payme_link, fps_id: r.fps_id, fps_name: r.fps_name, payment_note: r.payment_note },
+    r
+  ),
+})),
       });
     }
 
