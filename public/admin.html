@@ -529,7 +529,26 @@
             anim.innerHTML = `<span style="color:#16a34a">抽中：${data.selected.map(s => s.name).join("、")}</span>`;
             const { registrations } = await api("/api/admin/registrations?event_id=" + eventId);
             const regMap = {}; (registrations || []).forEach(r => { regMap[r.id] = r; });
-            document.getElementById("drawResult").innerHTML = `<p><strong>結果（${data.selected.length} 人）：</strong></p><ul style="margin:0.3rem 0 0 1.2rem; line-height:1.6;">${data.selected.map(s => { const r = regMap[s.id]; return `<li><strong>${s.name}</strong>　${r?.whatsapp || ""}</li>`; }).join("")}</ul>`;
+            const selectedIds = data.selected.map(s => s.id);
+document.getElementById("drawResult").innerHTML = `
+  <p><strong>結果（${data.selected.length} 人）：</strong></p>
+  <ul style="margin:0.3rem 0 0 1.2rem; line-height:1.6;">
+    ${data.selected.map(s => { const r = regMap[s.id]; return `<li><strong>${s.name}</strong>　${r?.whatsapp || ""}</li>`; }).join("")}
+  </ul>
+  <div style="margin-top:0.8rem">
+    <button class="btn ok" id="confirmAllDraw" type="button">將呢班人轉做已確認</button>
+  </div>
+`;
+document.getElementById("confirmAllDraw").onclick = async () => {
+  if (!confirm(`確定將呢 ${selectedIds.length} 人轉做「已確認」？`)) return;
+  try {
+    await api("/api/admin/registrations/bulk-confirm", { method: "POST", body: { ids: selectedIds } });
+    alert("已全部轉做已確認");
+    loadRegs();
+  } catch (err) {
+    alert(err.message || "更新失敗");
+  }
+};
             localStorage.removeItem(manualKey(eventId));
             loadDrawHistory();
             loadRegs();
